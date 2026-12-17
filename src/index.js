@@ -1,4 +1,5 @@
-﻿import http from 'node:http';
+﻿import 'dotenv/config';
+import http from 'node:http';
 import { loadEnv } from './config.js';
 import { createLocalOpencodeAdapter } from './llm/localOpencodeAdapter.js';
 import { createAgentEngine } from './engine.js';
@@ -39,7 +40,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/v1/respond') {
       const body = await readJson(req);
       const result = await engine.respond(body);
-      // result: {type:'text',text} | {type:'tool_call',name,arguments}
       return send(res, 200, { ok: true, ...result });
     }
     if (req.method === 'POST' && url.pathname === '/v1/summarize') {
