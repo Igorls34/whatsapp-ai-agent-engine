@@ -1,0 +1,17 @@
+﻿[Unit]
+Description=WhatsApp AI Agent Engine (cerebro IA)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/apps/whatsapp-ai-agent-engine
+ExecStart=/usr/bin/env node src/index.js
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
