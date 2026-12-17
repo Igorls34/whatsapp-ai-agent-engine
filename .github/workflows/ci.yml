@@ -1,14 +1,35 @@
 ﻿name: CI
+
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   check:
+    name: Check engine
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm ci || npm install --package-lock=false
-      - run: node --check src/index.js && node --check src/engine.js
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Checagem de sintaxe
+        run: |
+          set -e
+          for f in $(git ls-files '*.js'); do node --check "$f"; done
+
+      - name: Checagem do script de deploy
+        run: bash -n deploy/deploy.sh
+
+      - name: Smoke de importação
+        run: node --input-type=module -e "import('./src/engine.js').then(()=>console.log('engine import OK'))"

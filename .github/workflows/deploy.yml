@@ -1,0 +1,41 @@
+name: Deploy Engine
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Validar antes de publicar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          set -e
+          for f in $(git ls-files '*.js'); do node --check "$f"; done
+      - run: bash -n deploy/deploy.sh
+
+  dispatch:
+    name: Solicitar deploy no homesrv
+    needs: check
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy do engine no repo do backend
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: |
+          gh api --method POST \
+            repos/Igorls34/whatsapp-ai-agent/dispatches \
+            -f event_type=deploy-engine \
+            -f 'client_payload[source]=whatsapp-ai-agent-engine' \
+            -f 'client_payload[sha]=${{ github.sha }}'

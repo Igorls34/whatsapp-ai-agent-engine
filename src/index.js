@@ -1,5 +1,6 @@
 ﻿import 'dotenv/config';
 import http from 'node:http';
+import { createRequire } from 'node:module';
 import { loadEnv } from './config.js';
 import { createLocalOpencodeAdapter } from './llm/localOpencodeAdapter.js';
 import { createAgentEngine } from './engine.js';
@@ -12,6 +13,8 @@ const adapter = createLocalOpencodeAdapter({
   model: config.opencodeModel,
 });
 const engine = createAgentEngine({ adapter });
+const require = createRequire(import.meta.url);
+const { version: APP_VERSION } = require('../package.json');
 
 function send(res, status, data) {
   const body = JSON.stringify(data);
@@ -35,7 +38,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/health') {
       const h = await adapter.health().catch((e) => ({ healthy: false, error: e.message }));
-      return send(res, 200, { ok: true, service: 'whatsapp-ai-agent-engine', provider: 'opencode', ...h });
+      return send(res, 200, { ok: true, service: 'whatsapp-ai-agent-engine', versao: APP_VERSION, provider: 'opencode', ...h });
     }
     if (req.method === 'POST' && url.pathname === '/v1/respond') {
       const body = await readJson(req);
