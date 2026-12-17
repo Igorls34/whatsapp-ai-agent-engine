@@ -1,25 +1,43 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DEFAULT_PERSONA_PATH = path.resolve(process.cwd(), 'src/prompt/persona.default.json');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PATH = path.join(__dirname, 'persona.default.json');
+const PERSONA_PATH = process.env.PERSONA_PATH || path.join(process.cwd(), 'data', 'persona.json');
+
+const FALLBACK = {
+  assistente: 'Assistente Virtual',
+  negocio: 'o negócio',
+  responsavel: 'o responsável',
+  descricao: '',
+  tom: 'Calma, acolhedora e amigável. Transmita confiança e paciência, nunca seja seco nem técnico demais.',
+  emojis: true,
+  saudacao: '',
+  sempre: '',
+  nunca: '',
+  extra: '',
+};
+
+function lerJson(caminho) {
+  try {
+    const dados = JSON.parse(fs.readFileSync(caminho, 'utf8'));
+    return dados && typeof dados === 'object' ? dados : null;
+  } catch { return null; }
+}
+
+export function personaPadrao() { return { ...FALLBACK, ...(lerJson(DEFAULT_PATH) || {}) }; }
 
 export function carregarPersona() {
-  try {
-    const raw = fs.readFileSync(DEFAULT_PERSONA_PATH, 'utf8');
-    return JSON.parse(raw);
-  } catch {
-    return {
-      nome: 'Igor',
-      sobrenome: 'Laurindo',
-      nomeCompleto: 'Igor Laurindo',
-      nomeProfissional: 'Igor Dev',
-      genero: 'masculino',
-      area: 'Desenvolvimento de Software',
-      atuacao: 'desenvolvedor de software',
-      especialidades: ['desenvolvimento de software', 'sistemas', 'automações'],
-      responsavel: 'o Igor',
-      tom: 'profissional, acolhedor e objetivo',
-      bio: ''
-    };
-  }
+  const base = personaPadrao();
+  const override = lerJson(PERSONA_PATH);
+  return override ? { ...base, ...override } : base;
+}
+
+export function comoLista(texto) {
+  return String(texto || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim().replace(/^[-*]\s*/, ''))
+    .filter(Boolean)
+    .map((l) => `- ${l}`);
 }
